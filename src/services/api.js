@@ -1,4 +1,8 @@
+import { ensureWorker } from '../mocks/browser'
+
 export async function syncTrip(trip, mode = 'success', force = false) {
+  await ensureWorker()
+
   const response = await fetch('/api/trip', {
     method: 'PUT',
     headers: {
