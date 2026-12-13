@@ -1,5 +1,7 @@
 .app-container {
+  width: 100%;
   max-width: 1600px;
+  min-width: 0;
   margin: 0 auto;
   padding: 32px;
   display: flex;
@@ -7,8 +9,22 @@
   gap: 24px;
 }
 
+#root {
+  width: 100%;
+  min-width: 0;
+}
+
+.app-container > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 html {
   scroll-behavior: smooth;
+}
+
+body {
+  overflow-x: hidden;
 }
 
 button,
@@ -16,6 +32,18 @@ input,
 textarea,
 select {
   font-family: inherit;
+}
+
+input,
+textarea,
+select {
+  max-width: 100%;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #795763;
+  opacity: 1;
 }
 
 button {
@@ -30,6 +58,29 @@ button:active:not(:disabled) {
 
 button:disabled {
   cursor: not-allowed;
+}
+
+progress {
+  appearance: none;
+  border: none;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #f0c5d5;
+}
+
+progress::-webkit-progress-bar {
+  background: #f0c5d5;
+  border-radius: 20px;
+}
+
+progress::-webkit-progress-value {
+  background: #633d49;
+  border-radius: 20px;
+}
+
+progress::-moz-progress-bar {
+  background: #633d49;
+  border-radius: 20px;
 }
 
 ::-webkit-scrollbar {
@@ -56,6 +107,26 @@ button:disabled {
   .app-container {
     padding: 16px;
     gap: 16px;
+  }
+
+  .app-container header {
+    padding: 20px;
+  }
+
+  .app-container h1 {
+    font-size: 30px;
+  }
+
+  .app-container main h2 {
+    font-size: 24px;
+  }
+
+  .app-container main > div {
+    max-width: 100%;
+  }
+
+  dialog {
+    max-width: calc(100vw - 24px);
   }
 }
 
