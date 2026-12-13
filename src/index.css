@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --color-lavender: #e6d5de;
+  --color-dusty-pink: #e5b4b5;
+  --color-pastel-pink: #f0c5d5;
+  --color-mauve: #e6c3d3;
+  --color-rose: #d7a6b5;
+  --color-beige: #e5c8a5;
+  --color-dark-rose: #633d49;
+  --color-cream: #fff8f5;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  background-color: #fff8f5;
+  color: #633d49;
+  min-height: 100vh;
+}
+
+.dark body {
+  background-color: #251e23;
+  color: #f0c5d5;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid #633d49;
+  outline-offset: 3px;
+}
+
+.dark :focus-visible {
+  outline-color: #f0c5d5;
+}
