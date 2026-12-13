@@ -21,6 +21,7 @@ export function createActivity(data) {
     lastModifiedAt: new Date().toISOString(),
   }
 }
+
 export function createInitialState() {
   return {
     past: [],
@@ -28,6 +29,8 @@ export function createInitialState() {
       id: crypto.randomUUID(),
       title: 'My Dream Trip',
       budget: 10000,
+      version: 1,
+      lastModifiedAt: new Date().toISOString(),
       days: [
         createDay('Unscheduled Ideas'),
         createDay('Day 1: Arrival'),
@@ -37,14 +40,16 @@ export function createInitialState() {
     future: [],
   }
 }
+
 function touch(item, changes, timestamp) {
   return {
     ...item,
     ...changes,
-    version: item.version + 1,
+    version: (item.version || 0) + 1,
     lastModifiedAt: timestamp,
   }
 }
+
 export function applyTripAction(trip, action) {
   const payload = action.payload
   const timestamp = action.timestamp
@@ -60,7 +65,9 @@ export function applyTripAction(trip, action) {
       return {
         ...trip,
         days: trip.days.map((day) =>
-          day.id === payload.id ? touch(day, { title: payload.title }, timestamp) : day,
+          day.id === payload.id
+            ? touch(day, { title: payload.title }, timestamp)
+            : day,
         ),
       }
 
@@ -68,7 +75,9 @@ export function applyTripAction(trip, action) {
       return {
         ...trip,
         days: trip.days.map((day) =>
-          day.id === payload.id ? touch(day, { archived: true }, timestamp) : day,
+          day.id === payload.id
+            ? touch(day, { archived: true }, timestamp)
+            : day,
         ),
       }
 
@@ -80,7 +89,10 @@ export function applyTripAction(trip, action) {
             ? touch(
                 day,
                 {
-                  activities: [...day.activities, payload.activity],
+                  activities: [
+                    ...day.activities,
+                    payload.activity,
+                  ],
                 },
                 timestamp,
               )
@@ -117,7 +129,8 @@ export function applyTripAction(trip, action) {
                 day,
                 {
                   activities: day.activities.filter(
-                    (activity) => activity.id !== payload.activityId,
+                    (activity) =>
+                      activity.id !== payload.activityId,
                   ),
                 },
                 timestamp,
@@ -127,13 +140,24 @@ export function applyTripAction(trip, action) {
       }
 
     case 'MOVE_ACTIVITY': {
-      const { activityId, fromDayId, toDayId, beforeId } = payload
+      const {
+        activityId,
+        fromDayId,
+        toDayId,
+        beforeId,
+      } = payload
 
-      const source = trip.days.find((day) => day.id === fromDayId)
+      const source = trip.days.find(
+        (day) => day.id === fromDayId,
+      )
 
-      const destination = trip.days.find((day) => day.id === toDayId)
+      const destination = trip.days.find(
+        (day) => day.id === toDayId,
+      )
 
-      const activity = source?.activities.find((item) => item.id === activityId)
+      const activity = source?.activities.find(
+        (item) => item.id === activityId,
+      )
 
       if (!activity || !destination || destination.archived) {
         return trip
@@ -152,12 +176,20 @@ export function applyTripAction(trip, action) {
             return day
           }
 
-          const activities = day.activities.filter((item) => item.id !== activityId)
+          const activities = day.activities.filter(
+            (item) => item.id !== activityId,
+          )
 
           if (day.id === toDayId) {
-            const index = activities.findIndex((item) => item.id === beforeId)
+            const index = activities.findIndex(
+              (item) => item.id === beforeId,
+            )
 
-            activities.splice(index === -1 ? activities.length : index, 0, movedActivity)
+            activities.splice(
+              index === -1 ? activities.length : index,
+              0,
+              movedActivity,
+            )
           }
 
           return touch(day, { activities }, timestamp)
@@ -184,6 +216,67 @@ export function applyTripAction(trip, action) {
       return trip
   }
 }
+
+function restoreTrip(current, target, timestamp) {
+  const currentDays = new Map(
+    current.days.map((day) => [day.id, day]),
+  )
+
+  const currentActivities = new Map(
+    current.days.flatMap((day) =>
+      day.activities.map((activity) => [
+        activity.id,
+        { activity, dayId: day.id },
+      ]),
+    ),
+  )
+
+  const days = target.days.map((day) => {
+    const previousDay = currentDays.get(day.id)
+
+    if (previousDay === day) return day
+
+    const activities = day.activities.map((activity) => {
+      const previous = currentActivities.get(activity.id)
+
+      if (
+        previous?.activity === activity &&
+        previous.dayId === day.id
+      ) {
+        return activity
+      }
+
+      return {
+        ...activity,
+        version:
+          Math.max(
+            activity.version || 0,
+            previous?.activity.version || 0,
+          ) + 1,
+        lastModifiedAt: timestamp,
+      }
+    })
+
+    return {
+      ...day,
+      activities,
+      version:
+        Math.max(
+          day.version || 0,
+          previousDay?.version || 0,
+        ) + 1,
+      lastModifiedAt: timestamp,
+    }
+  })
+
+  return {
+    ...target,
+    days,
+    version: (current.version || 0) + 1,
+    lastModifiedAt: timestamp,
+  }
+}
+
 export function tripReducer(state, action) {
   switch (action.type) {
     case 'HYDRATE':
@@ -196,7 +289,11 @@ export function tripReducer(state, action) {
 
       return {
         past: state.past.slice(0, -1),
-        present: previous,
+        present: restoreTrip(
+          state.present,
+          previous,
+          action.timestamp,
+        ),
         future: [state.present, ...state.future],
       }
     }
@@ -206,7 +303,11 @@ export function tripReducer(state, action) {
 
       return {
         past: [...state.past, state.present],
-        present: state.future[0],
+        present: restoreTrip(
+          state.present,
+          state.future[0],
+          action.timestamp,
+        ),
         future: state.future.slice(1),
       }
     }
@@ -218,7 +319,11 @@ export function tripReducer(state, action) {
 
       return {
         past: [...state.past, state.present],
-        present: next,
+        present: {
+          ...next,
+          version: (state.present.version || 0) + 1,
+          lastModifiedAt: action.timestamp,
+        },
         future: [],
       }
     }
