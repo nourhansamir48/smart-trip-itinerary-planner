@@ -14,7 +14,6 @@ import Toast from './components/Toast'
 import './App.css'
 
 const ActivityDetailModal = lazy(() => import('./components/ActivityDetailModal'))
-
 const ConflictModal = lazy(() => import('./components/ConflictModal'))
 
 function readFilters() {
@@ -436,10 +435,8 @@ export default function App() {
         onArchive={handleArchive}
       />
 
-      <footer className="text-center text-sm py-6 border-t border-rose">
-        <p>Smart Trip & Itinerary Planner</p>
-        <p className="mt-2">SW302 — User Interface Development</p>
-        <p className="mt-2">Designed by Nourhan Samir</p>
+      <footer className="text-center text-sm py-6 border-t border-rose text-dark-rose/70">
+        <p>Plan smarter. Travel better.</p>
       </footer>
 
       {editor && (
